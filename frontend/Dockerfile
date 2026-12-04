@@ -16,7 +16,7 @@ RUN npm run build
 
 # ---- runtime stage ------------------------------------------------------
 # No node, no npm, no build tooling: just nginx and 2.9 MB of static assets.
-FROM nginx:1.27-alpine AS runtime
+FROM nginx:1.31-alpine AS runtime
 
 # Run the master process as `nginx` too, not just the workers. That needs the
 # pid file and every temp path to live somewhere the nginx user can write.
@@ -24,7 +24,9 @@ FROM nginx:1.27-alpine AS runtime
 # so the master fails with EACCES before it ever binds. Move the pid file to /tmp,
 # drop the `user` directive (meaningless once we are not root, and it warns), and
 # hand nginx the temp dirs it writes to.
-RUN sed -i 's,^pid  *.*,pid /tmp/nginx.pid;,' /etc/nginx/nginx.conf \
+# Also pull in Alpine security fixes published after the base image was built.
+RUN apk upgrade --no-cache \
+ && sed -i 's,^pid  *.*,pid /tmp/nginx.pid;,' /etc/nginx/nginx.conf \
  && sed -i '/^user  *nginx;/d' /etc/nginx/nginx.conf \
  && chown -R nginx:nginx /var/cache/nginx /etc/nginx/conf.d
 

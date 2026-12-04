@@ -16,7 +16,12 @@ WORKDIR /app
 
 # dumb-init reaps zombies and forwards SIGTERM, so the graceful shutdown in
 # server.js actually runs instead of the container being SIGKILLed after 10s.
-RUN apk add --no-cache dumb-init
+# apk upgrade picks up Alpine security fixes newer than the base image.
+RUN apk upgrade --no-cache && apk add --no-cache dumb-init
+
+# npm/npx are never used at runtime (ENTRYPOINT dumb-init, CMD node server.js).
+# Removing them drops npm's bundled tar/cross-spawn/etc., which carry CVEs.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 COPY --from=deps --chown=node:node /app/node_modules ./node_modules
 COPY --chown=node:node package.json ./
